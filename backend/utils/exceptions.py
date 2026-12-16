@@ -8,6 +8,7 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+# Upload-related errors
 class InvalidFilenameError(AppError):
     status_code = 400
     code = "invalid_filename"
@@ -23,7 +24,6 @@ class FileTooLargeError(AppError):
     code = "file_too_large"
 
 
-<<<<<<< HEAD
 class EmptyFileError(AppError):
     status_code = 400
     code = "empty_file"
@@ -46,26 +46,18 @@ class SequenceTooLongError(AppError):
 
 class EngineError(AppError):
     """The algorithm engine failed or returned something unexpected."""
-
     status_code = 500
     code = "engine_error"
-=======
-class InvalidDNASequenceError(Exception):
-    pass
 
 
-# ---------------------------------------------------------------------------
-# Errors for the classification / report endpoints.
-# They share one base class so main.py can turn all of them into a
-# consistent JSON error response with a single handler.
-# ---------------------------------------------------------------------------
+# Classification and report errors
 class DNAAppError(Exception):
     status_code = 400
     error_code = "bad_request"
 
     def __init__(self, message):
-        super().__init__(message)
         self.message = message
+        super().__init__(message)
 
 
 class MissingSequenceError(DNAAppError):
@@ -78,7 +70,7 @@ class InvalidSequenceError(DNAAppError):
     error_code = "invalid_sequence"
 
 
-class SequenceTooLongError(DNAAppError):
+class ReportSequenceTooLongError(DNAAppError):
     status_code = 413
     error_code = "sequence_too_long"
 
@@ -96,4 +88,4 @@ class ReportGenerationError(DNAAppError):
 class PDFNotAvailableError(DNAAppError):
     status_code = 501
     error_code = "pdf_not_available"
->>>>>>> 0167eaf (Add validation, error classes and report wiring)
+

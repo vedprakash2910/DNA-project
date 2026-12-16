@@ -23,103 +23,119 @@ def calculate_metadata(sequence):
     }
 
 
+
 def detect_mutations(reference, sample):
+    reference = reference.upper()
+    sample = sample.upper()
+
+    m = len(reference)
+    n = len(sample)
+
+    # Create DP table
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+
+    for i in range(m + 1):
+        dp[i][0] = i
+
+    for j in range(n + 1):
+        dp[0][j] = j
+
+    # Fill DP table
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+
+            if reference[i - 1] == sample[j - 1]:
+                cost = 0
+            else:
+                cost = 1
+
+            dp[i][j] = min(
+                dp[i - 1][j] + 1,       # Deletion
+                dp[i][j - 1] + 1,       # Insertion
+                dp[i - 1][j - 1] + cost  # Match/Substitution
+            )
+
+    # Backtracking
     mutations = []
+    i = m
+    j = n
 
-    i = 0
-    j = 0
+    while i > 0 or j > 0:
 
-    while i < len(reference) and j < len(sample):
+        if (i > 0 and j > 0 and
+                reference[i - 1] == sample[j - 1] and
+                dp[i][j] == dp[i - 1][j - 1]):
 
-        if reference[i] == sample[j]:
-            i += 1
-            j += 1
-            continue
+            i -= 1
+            j -= 1
 
-        # Check for insertion
-        if j + 1 < len(sample) and reference[i] == sample[j + 1]:
+        elif (i > 0 and j > 0 and
+              dp[i][j] == dp[i - 1][j - 1] + 1):
+
+            mutations.append({
+                "type": "SNP",
+                "position": i,
+                "reference_base": reference[i - 1],
+                "sample_base": sample[j - 1]
+            })
+
+            i -= 1
+            j -= 1
+
+        elif (j > 0 and
+              dp[i][j] == dp[i][j - 1] + 1):
+
             mutations.append({
                 "type": "Insertion",
                 "position": i + 1,
-                "inserted_base": sample[j]
+                "inserted_base": sample[j - 1]
             })
 
-            j += 1
-            continue
+            j -= 1
 
-        # Check for deletion
-        if i + 1 < len(reference) and reference[i + 1] == sample[j]:
+        else:
             mutations.append({
                 "type": "Deletion",
-                "position": i + 1,
-                "deleted_base": reference[i]
+                "position": i,
+                "deleted_base": reference[i - 1]
             })
 
-            i += 1
-            continue
+            i -= 1
 
-        # Otherwise, treat it as SNP
-        mutations.append({
-            "type": "SNP",
-            "position": i + 1,
-            "reference_base": reference[i],
-            "sample_base": sample[j]
-        })
-
-        i += 1
-        j += 1
-
-    # Remaining sample bases = insertion
-    while j < len(sample):
-        mutations.append({
-            "type": "Insertion",
-            "position": i + 1,
-            "inserted_base": sample[j]
-        })
-
-        j += 1
-
-    # Remaining reference bases = deletion
-    while i < len(reference):
-        mutations.append({
-            "type": "Deletion",
-            "position": i + 1,
-            "deleted_base": reference[i]
-        })
-
-        i += 1
+    mutations.reverse()
 
     return mutations
 
-
 def format_mutations(mutations):
-    """Convert raw detect_mutations() output to the API's common mutation format."""
+    """Convert detected mutations into a standard report format."""
+
     formatted = []
 
     for mutation in mutations:
+        kind = mutation["type"]
 
-        if mutation["type"] == "SNP":
+        if kind == "SNP":
             formatted.append({
                 "type": "Substitution",
                 "position": mutation["position"],
                 "original": mutation["reference_base"],
-                "mutated": mutation["sample_base"]
+                "mutated": mutation["sample_base"],
             })
 
-        elif mutation["type"] == "Insertion":
+        elif kind == "Insertion":
             formatted.append({
                 "type": "Insertion",
                 "position": mutation["position"],
                 "original": "-",
-                "mutated": mutation["inserted_base"]
+                "mutated": mutation["inserted_base"],
             })
 
-        elif mutation["type"] == "Deletion":
+        elif kind == "Deletion":
             formatted.append({
                 "type": "Deletion",
                 "position": mutation["position"],
                 "original": mutation["deleted_base"],
-                "mutated": "-"
+                "mutated": "-",
             })
 
     return formatted
