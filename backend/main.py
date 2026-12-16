@@ -12,6 +12,7 @@ import config
 from config import ALLOWED_ORIGINS, APP_VERSION
 from routes.auth_routes import router as auth_router
 from routes.dna_routes import router as dna_router
+from routes.ml_routes import router as ml_router
 from routes.record_routes import router as record_router
 from routes.report_routes import router as report_router
 from schemas.dna import HealthResponse
@@ -31,6 +32,7 @@ tags_metadata = [
     {"name": "Authentication", "description": "Register, log in and get a JWT access token."},
     {"name": "DNA Analysis", "description": "Upload sequence files (multipart) and detect mutations (JSON)."},
     {"name": "Classification & Reports", "description": "Classify mutations and download JSON / CSV / PDF reports."},
+    {"name": "Machine Learning (optional)", "description": "Train/evaluate a classifier on labelled data. Rule-based classification stays the default."},
     {"name": "Saved Records", "description": "Save, list, read and delete my analysis reports."},
     {"name": "System", "description": "Health and status checks (public)."},
 ]
@@ -137,6 +139,7 @@ async def handle_unexpected_error(request: Request, exc: Exception):
 app.include_router(auth_router)
 app.include_router(dna_router)
 app.include_router(report_router)
+app.include_router(ml_router)
 app.include_router(record_router)
 
 
