@@ -3,6 +3,7 @@ import logging
 import time
 import uuid
 
+import config
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,7 +11,10 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from config import ALLOWED_ORIGINS, APP_VERSION
+from routes.auth_routes import router as auth_router
 from routes.dna_routes import router as dna_router
+from routes.ml_routes import router as ml_router
+from routes.record_routes import router as record_router
 from routes.report_routes import router as report_router
 from schemas.dna import HealthResponse
 from utils.exceptions import AppError, DNAAppError
@@ -21,8 +25,18 @@ from utils.logging_config import setup_logging
 setup_logging()
 logger = logging.getLogger("app")
 
+if config.JWT_SECRET_IS_EPHEMERAL:
+    logger.warning(
+        "JWT_SECRET is not set: using a random secret. Tokens stop working on every "
+        "restart. Set JWT_SECRET (>= 32 random characters) for anything but local dev."
+    )
+
 
 tags_metadata = [
+    {
+        "name": "Authentication",
+        "description": "Register, log in and get a JWT access token.",
+    },
     {
         "name": "DNA Analysis",
         "description": "Upload sequence files and detect mutations.",
@@ -30,6 +44,14 @@ tags_metadata = [
     {
         "name": "Classification & Reports",
         "description": "Classify mutations and generate reports.",
+    },
+    {
+        "name": "Machine Learning (optional)",
+        "description": "Train and evaluate a classifier.",
+    },
+    {
+        "name": "Saved Records",
+        "description": "Save, list, read and delete analysis reports.",
     },
     {
         "name": "System",
@@ -42,10 +64,13 @@ app = FastAPI(
     title="DNA Sequence Mutation Detector API",
     description=(
         "Backend API for DNA Sequence Mutation Detection.\n\n"
-        "Errors return a consistent JSON response."
+        "**Authentication:** Call `POST /api/auth/login`, copy the "
+        "`access_token`, click **Authorize** and paste it.\n\n"
+        "**Errors** return a consistent JSON response."
     ),
     version=APP_VERSION,
     openapi_tags=tags_metadata,
+    swagger_ui_parameters={"persistAuthorization": True},
 )
 
 
@@ -55,8 +80,8 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["X-Request-ID"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "Content-Disposition"],
 )
 
 
@@ -78,7 +103,6 @@ async def log_requests(request: Request, call_next):
         raise
 
     elapsed_ms = (time.perf_counter() - started) * 1000
-
     response.headers["X-Request-ID"] = request_id
 
     logger.info(
@@ -94,7 +118,14 @@ async def log_requests(request: Request, call_next):
 
 
 # Common error response
-def _error(status_code: int, code: str, detail: str, errors=None):
+def _error(
+    status_code: int,
+    code: str,
+    detail: str,
+    errors: list | None = None,
+    headers: dict | None = None,
+    extra: dict | None = None,
+):
     body = {
         "success": False,
         "error": code,
@@ -104,9 +135,13 @@ def _error(status_code: int, code: str, detail: str, errors=None):
     if errors is not None:
         body["errors"] = errors
 
+    if extra:
+        body.update(extra)
+
     return JSONResponse(
         status_code=status_code,
         content=body,
+        headers=headers,
     )
 
 
@@ -122,7 +157,12 @@ async def handle_app_error(request: Request, exc: AppError):
         exc.message,
     )
 
-    return _error(exc.status_code, exc.code, exc.message)
+    return _error(
+        exc.status_code,
+        exc.code,
+        exc.message,
+        headers=getattr(exc, "headers", None),
+    )
 
 
 # Classification and report errors
@@ -137,13 +177,11 @@ async def handle_dna_app_error(request: Request, exc: DNAAppError):
         exc.message,
     )
 
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={
-            "success": False,
-            "detail": exc.message,
-            "error_code": exc.error_code,
-        },
+    return _error(
+        exc.status_code,
+        exc.error_code,
+        exc.message,
+        extra={"error_code": exc.error_code},
     )
 
 
@@ -186,6 +224,7 @@ async def handle_http_exception(request: Request, exc: StarletteHTTPException):
         exc.status_code,
         codes.get(exc.status_code, "http_error"),
         str(exc.detail),
+        headers=getattr(exc, "headers", None),
     )
 
 
@@ -206,8 +245,11 @@ async def handle_unexpected_error(request: Request, exc: Exception):
 
 
 # Register API routers
+app.include_router(auth_router)
 app.include_router(dna_router)
 app.include_router(report_router)
+app.include_router(ml_router)
+app.include_router(record_router)
 
 
 # Root endpoint

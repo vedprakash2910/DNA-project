@@ -27,11 +27,14 @@ logger = logging.getLogger(__name__)
 
 def parse_dna_file(filename: str, content: bytes) -> dict:
     """Validate raw file bytes and return {filename, sequence, metadata}."""
+
     if not validate_filename(filename):
         raise InvalidFilenameError("Invalid filename")
 
     if not validate_file_extension(filename):
-        raise InvalidFileTypeError("Invalid file type. Allowed: .fasta, .fa, .txt")
+        raise InvalidFileTypeError(
+            "Invalid file type. Allowed: .fasta, .fa, .txt"
+        )
 
     if not validate_file_size(len(content)):
         raise FileTooLargeError(
@@ -42,9 +45,11 @@ def parse_dna_file(filename: str, content: bytes) -> dict:
         raise EmptyFileError("File is empty")
 
     try:
-        text = content.decode("utf-8-sig")  # tolerates the BOM Windows editors add
+        text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise FileEncodingError("File must be a valid UTF-8 text file") from None
+        raise FileEncodingError(
+            "File must be a valid UTF-8 text file"
+        ) from None
 
     sequence = extract_dna_sequence(text)
 
@@ -58,6 +63,7 @@ def parse_dna_file(filename: str, content: bytes) -> dict:
         )
 
     invalid = find_invalid_base(sequence)
+
     if invalid:
         raise InvalidDNASequenceError(
             "Invalid DNA sequence. Only A, T, G and C are allowed."
@@ -71,11 +77,15 @@ def parse_dna_file(filename: str, content: bytes) -> dict:
 
 
 async def process_upload(file: UploadFile) -> dict:
-  
     content = await file.read(MAX_FILE_SIZE + 1)
+
     result = parse_dna_file(file.filename, content)
+
     logger.info(
         "Parsed upload filename=%s bytes=%d bases=%d",
-        file.filename, len(content), result["metadata"]["length"],
+        file.filename,
+        len(content),
+        result["metadata"]["length"],
     )
+
     return result

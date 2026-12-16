@@ -13,6 +13,13 @@ TRANSITION_PAIRS = {frozenset("AG"), frozenset("CT")}
 LOW_RATE_LIMIT = 1.0       # rate <  1%  -> "Low"
 MODERATE_RATE_LIMIT = 5.0  # rate <  5%  -> "Moderate", otherwise "High"
 
+RULE_LABELS = {
+    "No mutation detected",
+    "Low",
+    "Moderate",
+    "High",
+}
+
 
 def classify_mutation(mutation):
     """Return (category, subtype) for one formatted mutation."""

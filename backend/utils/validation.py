@@ -7,12 +7,12 @@ from utils.exceptions import (
     ReportSequenceTooLongError,
     InvalidSequenceError,
     InvalidAnnotationError,
+    SequenceTooLongError,
 )
 
 ALLOWED_EXTENSIONS = {".fasta", ".fa", ".txt"}
 ALLOWED_BASES = frozenset("ATGC")
 MAX_ANNOTATIONS = 1000
-
 
 # --------------------------------------------------
 # File validation
@@ -25,23 +25,22 @@ def validate_filename(filename):
     name = Path(filename).name
     return name == filename
 
-
 def validate_file_extension(filename):
     extension = Path(filename).suffix.lower()
     return extension in ALLOWED_EXTENSIONS
 
-
 def validate_file_size(file_size):
     return file_size <= MAX_FILE_SIZE
 
-
 def find_invalid_base(sequence: str):
-    """Return index and character of first invalid base."""
+    """Return (index, character) of the first invalid base, or None.
+
+    Index is 0-based.
+    """
     for index, base in enumerate(sequence.upper()):
         if base not in ALLOWED_BASES:
             return index, base
     return None
-
 
 def validate_dna_sequence(sequence):
     sequence = "".join(sequence.upper().split())
@@ -51,10 +50,8 @@ def validate_dna_sequence(sequence):
 
     return find_invalid_base(sequence) is None
 
-
 def validate_sequence_length(sequence: str) -> bool:
     return len(sequence) <= MAX_SEQUENCE_LENGTH
-
 
 # --------------------------------------------------
 # Classification / Report validation
@@ -72,15 +69,13 @@ def normalize_sequence(raw):
 
     return "".join("".join(lines).split()).upper()
 
-
 def _find_invalid_base_with_position(sequence):
     """Return invalid character and its 1-based position."""
-    for index, base in enumerate(sequence, start=1):
+    for position, base in enumerate(sequence, start=1):
         if base not in ALLOWED_BASES:
-            return base, index
+            return base, position
 
     return None
-
 
 def validate_sequence_pair(reference, sample):
     """Normalize and validate reference and sample sequences."""
@@ -112,7 +107,6 @@ def validate_sequence_pair(reference, sample):
             )
 
     return reference, sample
-
 
 def validate_annotation_regions(regions, reference_length):
     """Validate annotation regions against the reference sequence."""

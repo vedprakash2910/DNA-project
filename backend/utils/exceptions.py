@@ -1,4 +1,5 @@
 
+
 class AppError(Exception):
     status_code = 400
     code = "bad_request"
@@ -53,6 +54,7 @@ class EngineError(AppError):
 # Classification and report errors
 class DNAAppError(Exception):
     status_code = 400
+    code = "bad_request"
     error_code = "bad_request"
 
     def __init__(self, message):
@@ -62,30 +64,95 @@ class DNAAppError(Exception):
 
 class MissingSequenceError(DNAAppError):
     status_code = 400
+    code = "missing_sequence"
     error_code = "missing_sequence"
 
 
 class InvalidSequenceError(DNAAppError):
     status_code = 400
+    code = "invalid_sequence"
     error_code = "invalid_sequence"
 
 
 class ReportSequenceTooLongError(DNAAppError):
     status_code = 413
+    code = "sequence_too_long"
     error_code = "sequence_too_long"
 
 
 class InvalidAnnotationError(DNAAppError):
     status_code = 422
+    code = "invalid_annotation"
     error_code = "invalid_annotation"
 
 
 class ReportGenerationError(DNAAppError):
     status_code = 500
+    code = "report_generation_failed"
     error_code = "report_generation_failed"
 
 
 class PDFNotAvailableError(DNAAppError):
     status_code = 501
+    code = "pdf_not_available"
     error_code = "pdf_not_available"
 
+
+# Authentication-related errors
+class EmailAlreadyRegisteredError(AppError):
+    status_code = 409
+    code = "email_already_registered"
+
+
+class InvalidCredentialsError(AppError):
+    """Wrong email OR wrong password - deliberately the same error for both."""
+    status_code = 401
+    code = "invalid_credentials"
+
+
+class NotAuthenticatedError(AppError):
+    """No (usable) Authorization header was sent."""
+    status_code = 401
+    code = "not_authenticated"
+    headers = {"WWW-Authenticate": "Bearer"}
+
+
+class TokenExpiredError(AppError):
+    """Signature was fine but the 'exp' time has passed."""
+    status_code = 401
+    code = "token_expired"
+    headers = {
+        "WWW-Authenticate": 'Bearer error="invalid_token", error_description="token expired"'
+    }
+
+
+class TokenInvalidError(AppError):
+    """Bad signature, malformed token, wrong algorithm, missing claims, unknown user."""
+    status_code = 401
+    code = "invalid_token"
+    headers = {"WWW-Authenticate": 'Bearer error="invalid_token"'}
+
+
+class ForbiddenError(AppError):
+    """Logged in, but not allowed to access this resource."""
+    status_code = 403
+    code = "forbidden"
+
+
+# Saved-record errors
+class RecordNotFoundError(AppError):
+    status_code = 404
+    code = "record_not_found"
+
+
+# Machine-learning errors
+class InvalidTrainingDataError(DNAAppError):
+    status_code = 422
+    code = "invalid_training_data"
+    error_code = "invalid_training_data"
+
+
+class MLNotAvailableError(DNAAppError):
+    status_code = 501
+    code = "ml_not_available"
+    error_code = "ml_not_available"

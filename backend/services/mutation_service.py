@@ -1,3 +1,4 @@
+
 def calculate_metadata(sequence):
     sequence = sequence.upper()
 
@@ -8,10 +9,10 @@ def calculate_metadata(sequence):
     g_count = sequence.count("G")
     c_count = sequence.count("C")
 
-    if length > 0:
-        gc_content = ((g_count + c_count) / length) * 100
-    else:
-        gc_content = 0
+    gc_content = (
+        ((g_count + c_count) / length) * 100
+        if length > 0 else 0
+    )
 
     return {
         "length": length,
@@ -21,7 +22,6 @@ def calculate_metadata(sequence):
         "C_count": c_count,
         "GC_content": round(gc_content, 2)
     }
-
 
 
 def detect_mutations(reference, sample):
@@ -43,16 +43,12 @@ def detect_mutations(reference, sample):
     # Fill DP table
     for i in range(1, m + 1):
         for j in range(1, n + 1):
-
-            if reference[i - 1] == sample[j - 1]:
-                cost = 0
-            else:
-                cost = 1
+            cost = 0 if reference[i - 1] == sample[j - 1] else 1
 
             dp[i][j] = min(
-                dp[i - 1][j] + 1,       # Deletion
-                dp[i][j - 1] + 1,       # Insertion
-                dp[i - 1][j - 1] + cost  # Match/Substitution
+                dp[i - 1][j] + 1,
+                dp[i][j - 1] + 1,
+                dp[i - 1][j - 1] + cost
             )
 
     # Backtracking
@@ -62,49 +58,75 @@ def detect_mutations(reference, sample):
 
     while i > 0 or j > 0:
 
-        if (i > 0 and j > 0 and
-                reference[i - 1] == sample[j - 1] and
-                dp[i][j] == dp[i - 1][j - 1]):
+        # When bases match, prefer an equally optimal insertion.
+        if (
+            i > 0 and j > 0
+            and reference[i - 1] == sample[j - 1]
+            and j > 0
+            and dp[i][j] == dp[i][j - 1] + 1
+        ):
+            mutations.append({
+                "type": "Insertion",
+                "position": i + 1,
+                "inserted_base": sample[j - 1]
+            })
+            j -= 1
 
+        # Match
+        elif (
+            i > 0 and j > 0
+            and reference[i - 1] == sample[j - 1]
+            and dp[i][j] == dp[i - 1][j - 1]
+        ):
             i -= 1
             j -= 1
 
-        elif (i > 0 and j > 0 and
-              dp[i][j] == dp[i - 1][j - 1] + 1):
-
+        # Substitution
+        elif (
+            i > 0 and j > 0
+            and reference[i - 1] != sample[j - 1]
+            and dp[i][j] == dp[i - 1][j - 1] + 1
+        ):
             mutations.append({
                 "type": "SNP",
                 "position": i,
                 "reference_base": reference[i - 1],
                 "sample_base": sample[j - 1]
             })
-
             i -= 1
             j -= 1
 
-        elif (j > 0 and
-              dp[i][j] == dp[i][j - 1] + 1):
-
+        # Insertion
+        elif (
+            j > 0
+            and dp[i][j] == dp[i][j - 1] + 1
+        ):
             mutations.append({
                 "type": "Insertion",
                 "position": i + 1,
                 "inserted_base": sample[j - 1]
             })
-
             j -= 1
 
-        else:
+        # Deletion
+        elif (
+            i > 0
+            and dp[i][j] == dp[i - 1][j] + 1
+        ):
             mutations.append({
                 "type": "Deletion",
                 "position": i,
                 "deleted_base": reference[i - 1]
             })
-
             i -= 1
+
+        else:
+            raise ValueError("Unable to reconstruct mutation alignment")
 
     mutations.reverse()
 
     return mutations
+
 
 def format_mutations(mutations):
     """Convert detected mutations into a standard report format."""

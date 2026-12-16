@@ -136,11 +136,7 @@ def test_bug_outside_engine_returns_generic_500(client, monkeypatch):
 
 
 # ------------------------------------------- known engine limitation (not API)
-@pytest.mark.xfail(
-    strict=True,
-    reason="Engine heuristic misreads ACGT->AGGT as Deletion+Insertion instead of one "
-           "Substitution. Remove this marker once the algorithm is fixed.",
-)
+
 def test_single_substitution_followed_by_matching_base(client):
     body = analyze(client, "ACGT", "AGGT").json()
     assert body["mutations"] == [
