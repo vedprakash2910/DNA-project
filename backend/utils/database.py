@@ -30,6 +30,38 @@ CREATE TABLE IF NOT EXISTS records (
 );
 
 CREATE INDEX IF NOT EXISTS idx_records_owner ON records(owner_id);
+
+CREATE TABLE IF NOT EXISTS sequences (
+    id         TEXT PRIMARY KEY,
+    owner_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name       TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+    kind       TEXT NOT NULL DEFAULT 'sample' CHECK (kind IN ('reference', 'sample')),
+    sequence   TEXT NOT NULL CHECK (length(sequence) > 0),
+    length     INTEGER NOT NULL CHECK (length > 0),
+    gc_content REAL NOT NULL CHECK (gc_content BETWEEN 0 AND 100),
+    checksum   TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (owner_id, kind, checksum)
+);
+
+CREATE INDEX IF NOT EXISTS idx_sequences_owner ON sequences(owner_id, created_at);
+
+CREATE TABLE IF NOT EXISTS mutations (
+    id           TEXT PRIMARY KEY,
+    record_id    TEXT NOT NULL REFERENCES records(id) ON DELETE CASCADE,
+    mutation_no  TEXT NOT NULL,
+    type         TEXT NOT NULL CHECK (type IN ('Substitution', 'Insertion', 'Deletion')),
+    category     TEXT,
+    subtype      TEXT,
+    position     INTEGER NOT NULL CHECK (position >= 0),
+    original     TEXT NOT NULL,
+    mutated      TEXT NOT NULL,
+    created_at   TEXT NOT NULL,
+    UNIQUE (record_id, mutation_no)
+);
+
+CREATE INDEX IF NOT EXISTS idx_mutations_record_position ON mutations(record_id, position);
+CREATE INDEX IF NOT EXISTS idx_mutations_type ON mutations(type);
 """
 
 

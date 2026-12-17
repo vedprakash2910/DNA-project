@@ -144,6 +144,17 @@ class RecordNotFoundError(AppError):
     status_code = 404
     code = "record_not_found"
 
+# Saved-sequence errors
+class SequenceNotFoundError(AppError):
+    status_code = 404
+    code = "sequence_not_found"
+
+
+class DuplicateSequenceError(AppError):
+    """The same user already saved this exact sequence in the same role."""
+    status_code = 409
+    code = "duplicate_sequence"    
+
 
 # Machine-learning errors
 class InvalidTrainingDataError(DNAAppError):
@@ -156,3 +167,4 @@ class MLNotAvailableError(DNAAppError):
     status_code = 501
     code = "ml_not_available"
     error_code = "ml_not_available"
+

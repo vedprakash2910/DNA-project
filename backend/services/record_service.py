@@ -9,6 +9,7 @@ import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from services import mutation_store
 from utils.database import get_connection
 from utils.exceptions import ForbiddenError, RecordNotFoundError
 
@@ -43,6 +44,7 @@ def create_record(owner_id: str, title: str, report: dict) -> dict:
                 json.dumps(report), created_at,
             ),
         )
+        mutation_store.insert_mutations(conn, record_id, report.get("mutations", []), created_at)
     return {
         "id": record_id, "owner_id": owner_id, "title": title, "created_at": created_at,
         "total_mutations": summary["total_mutations"],

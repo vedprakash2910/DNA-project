@@ -15,6 +15,7 @@ from routes.auth_routes import router as auth_router
 from routes.dna_routes import router as dna_router
 from routes.ml_routes import router as ml_router
 from routes.record_routes import router as record_router
+from routes.sequence_routes import router as sequence_router
 from routes.report_routes import router as report_router
 from schemas.dna import HealthResponse
 from utils.exceptions import AppError, DNAAppError
@@ -56,6 +57,10 @@ tags_metadata = [
     {
         "name": "System",
         "description": "Health and status checks.",
+    },
+{
+        "name": "Saved Sequences",
+        "description": "Save, list, rename and delete DNA sequences (duplicates are rejected).",
     },
 ]
 
@@ -250,6 +255,7 @@ app.include_router(dna_router)
 app.include_router(report_router)
 app.include_router(ml_router)
 app.include_router(record_router)
+app.include_router(sequence_router)
 
 
 # Root endpoint
