@@ -72,3 +72,9 @@ class MutationListResponse(BaseModel):
     limit: int
     offset: int
     mutations: list[MutationItem]
+
+
+class MutationResponse(BaseModel):
+    success: bool = True
+    message: str = "OK"
+    mutation: MutationItem

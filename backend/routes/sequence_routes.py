@@ -4,13 +4,14 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from dependencies import get_current_user
 from schemas.dna import ErrorResponse
+from schemas.record_schemas import RecordListResponse
 from schemas.sequence_schemas import (
     SequenceCreateRequest,
     SequenceListResponse,
     SequenceRenameRequest,
     SequenceResponse,
 )
-from services import sequence_service
+from services import record_service, sequence_service
 
 router = APIRouter(
     prefix="/api/sequences",
@@ -66,6 +67,17 @@ def list_sequences(
 def get_sequence(sequence_id: str, current_user: dict = Depends(get_current_user)):
     sequence = sequence_service.get_authorized_sequence(sequence_id, current_user)
     return {"success": True, "message": "OK", "sequence": sequence}
+
+
+@router.get(
+    "/{sequence_id}/records",
+    response_model=RecordListResponse,
+    summary="List the saved analyses that used this sequence (owner or admin only)",
+    responses={k: _ERRORS[k] for k in (401, 403, 404)},
+)
+def list_sequence_records(sequence_id: str, current_user: dict = Depends(get_current_user)):
+    sequence_service.get_authorized_sequence(sequence_id, current_user)  # raises 404 / 403
+    return {"success": True, "records": record_service.list_records_for_sequence(sequence_id, current_user)}
 
 
 @router.patch(

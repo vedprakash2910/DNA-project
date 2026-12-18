@@ -5,6 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from repositories import user_repository
 from utils import security
 from utils.database import get_connection
 from utils.exceptions import EmailAlreadyRegisteredError, InvalidCredentialsError
@@ -37,11 +38,7 @@ def register_user(email: str, password: str) -> dict:
 
     try:
         with get_connection() as conn:
-            conn.execute(
-                "INSERT INTO users (id, email, password_hash, role, created_at) "
-                "VALUES (?, ?, ?, 'user', ?)",
-                (user_id, email, password_hash, created_at),
-            )
+            user_repository.insert(conn, user_id, email, password_hash, created_at)
     except sqlite3.IntegrityError:
         # The UNIQUE constraint on email is what really prevents duplicates
         # (a "check then insert" would be racy).
@@ -64,7 +61,7 @@ def authenticate_user(email: str, password: str) -> dict:
     """Check email + password. Same error whichever one is wrong."""
     email = normalize_email(email)
     with get_connection() as conn:
-        row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        row = user_repository.get_by_email(conn, email)
 
     if row is None:
         # Do the same amount of hashing work so response time doesn't reveal
@@ -82,5 +79,5 @@ def authenticate_user(email: str, password: str) -> dict:
 
 def get_user_by_id(user_id: str) -> dict | None:
     with get_connection() as conn:
-        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        row = user_repository.get_by_id(conn, user_id)
     return _public_user(row) if row else None

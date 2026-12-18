@@ -144,6 +144,11 @@ class RecordNotFoundError(AppError):
     code = "record_not_found"
 
 
+class MutationNotFoundError(AppError):
+    status_code = 404
+    code = "mutation_not_found"
+
+
 # Saved-sequence errors
 class SequenceNotFoundError(AppError):
     status_code = 404

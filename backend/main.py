@@ -2,6 +2,7 @@
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 
 import config
 from fastapi import FastAPI, Request
@@ -19,6 +20,7 @@ from routes.sequence_routes import router as sequence_router
 from routes.report_routes import router as report_router
 from routes.ncbi_routes import router as ncbi_router
 from schemas.dna import HealthResponse
+from utils.database import init_db
 from utils.exceptions import AppError, DNAAppError
 from utils.logging_config import setup_logging
 
@@ -70,6 +72,13 @@ tags_metadata = [
 ]
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Start-up: make sure the database file, tables and indexes exist."""
+    init_db()
+    yield
+
+
 app = FastAPI(
     title="DNA Sequence Mutation Detector API",
     description=(
@@ -81,6 +90,7 @@ app = FastAPI(
     version=APP_VERSION,
     openapi_tags=tags_metadata,
     swagger_ui_parameters={"persistAuthorization": True},
+    lifespan=lifespan,
 )
 
 

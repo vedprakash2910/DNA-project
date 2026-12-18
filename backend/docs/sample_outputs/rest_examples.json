@@ -250,6 +250,8 @@
         "created_at": "<masked>",
         "total_mutations": 1,
         "overall_classification": "High",
+        "reference_sequence_id": null,
+        "sample_sequence_id": null,
         "report": "<masked>"
       }
     }

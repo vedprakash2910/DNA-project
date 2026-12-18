@@ -1,5 +1,6 @@
 import os
 import secrets
+from urllib.parse import unquote
 
 APP_VERSION = "1.1.0"
 
@@ -45,11 +46,44 @@ ACCESS_TOKEN_EXPIRE_MINUTES = _int_env("ACCESS_TOKEN_EXPIRE_MINUTES", 30)
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
 
-# SQLite file holding users and saved records.
-DATABASE_PATH = os.environ.get(
-    "DATABASE_PATH",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "app.db"),
-)
+# --------------------------------------------------------------------------
+# Database (SQLite)
+# --------------------------------------------------------------------------
+# Where the SQLite file lives. Choose ONE of these environment variables:
+#   DATABASE_URL   sqlite:///data/app.db        (relative to the backend folder)
+#                  sqlite:////var/lib/dna/app.db (absolute path: 4 slashes)
+#   DATABASE_PATH  plain file path (kept for backward compatibility)
+# DATABASE_URL wins if both are set. With neither, backend/data/app.db is used.
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_DATABASE_PATH = os.path.join(BASE_DIR, "data", "app.db")
+
+
+def database_path_from_url(url: str) -> str:
+    """Turn 'sqlite:///some/file.db' into a file path. Fails fast on bad values."""
+    prefix = "sqlite:///"
+    if not url.startswith(prefix):
+        raise ValueError(
+            "DATABASE_URL must look like sqlite:///data/app.db "
+            "(only SQLite is supported)"
+        )
+    path = unquote(url[len(prefix):])
+    if not path or path == ":memory:":
+        # ':memory:' would give every connection its own empty database.
+        raise ValueError("DATABASE_URL must point to a file, not an in-memory database")
+    return path if os.path.isabs(path) else os.path.join(BASE_DIR, path)
+
+
+def _resolve_database_path() -> str:
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if url:
+        return database_path_from_url(url)
+    return os.environ.get("DATABASE_PATH") or DEFAULT_DATABASE_PATH
+
+
+DATABASE_PATH = _resolve_database_path()
+
+# Seconds a connection waits for another writer before raising "database is locked".
+DATABASE_TIMEOUT = _int_env("DATABASE_TIMEOUT", 10)
 
 
 # --------------------------------------------------------------------------

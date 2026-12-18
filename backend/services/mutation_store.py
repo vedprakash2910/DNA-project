@@ -1,5 +1,6 @@
-from uuid import uuid4
+"""Mutation storage (service level). SQL lives in repositories/mutation_repository."""
 
+from repositories import mutation_repository
 from utils.database import get_connection
 
 
@@ -24,45 +25,21 @@ def insert_mutations(conn, record_id: str, mutations: list[dict], created_at: st
     Using the same connection means the record and its mutations are saved in
     one transaction: either both are stored or neither is.
     """
-    rows = [
-        (
-            str(uuid4()), record_id, str(m.get("id") or f"M{number}"),
-            m["type"], m.get("category"), m.get("subtype"),
-            int(m["position"]), str(m["original"]), str(m["mutated"]),
-            created_at,
-        )
-        for number, m in enumerate(mutations, start=1)
-    ]
-    conn.executemany(
-        "INSERT INTO mutations (id, record_id, mutation_no, type, category, subtype, "
-        "position, original, mutated, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        rows,
-    )
-    return len(rows)
+    return mutation_repository.insert_many(conn, record_id, mutations, created_at)
 
 
 def list_mutations(record_id: str, mutation_type: str | None = None,
                    limit: int = 100, offset: int = 0) -> tuple[int, list[dict]]:
     """Return (total matching, one page of mutations) ordered by position."""
-    where = "WHERE record_id = ?"
-    params: list = [record_id]
-    if mutation_type:
-        where += " AND type = ?"
-        params.append(mutation_type)
-
     with get_connection() as conn:
-        total = conn.execute(f"SELECT COUNT(*) FROM mutations {where}", params).fetchone()[0]
-        rows = conn.execute(
-            f"SELECT * FROM mutations {where} ORDER BY position, mutation_no LIMIT ? OFFSET ?",
-            [*params, limit, offset],
-        ).fetchall()
+        total, rows = mutation_repository.list_by_record(
+            conn, record_id, mutation_type, limit, offset
+        )
     return total, [_row(row) for row in rows]
 
 
 def get_mutation(record_id: str, mutation_id: str) -> dict | None:
+    """One mutation of one record, or None if it doesn't exist."""
     with get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM mutations WHERE id = ? AND record_id = ?",
-            (mutation_id, record_id),
-        ).fetchone()
+        row = mutation_repository.get(conn, record_id, mutation_id)
     return _row(row) if row else None
