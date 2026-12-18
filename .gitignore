@@ -7,3 +7,10 @@ temp/
 
 .pytest_cache/
 backend/data/
+
+frontend/dist/
+frontend/node_modules/
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
