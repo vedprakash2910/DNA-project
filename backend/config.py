@@ -51,3 +51,21 @@ DATABASE_PATH = os.environ.get(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "app.db"),
 )
 
+
+# --------------------------------------------------------------------------
+# NCBI Configuration
+# --------------------------------------------------------------------------
+
+NCBI_EMAIL = os.environ.get("NCBI_EMAIL", "")
+NCBI_API_KEY = os.environ.get("NCBI_API_KEY", "")
+
+NCBI_TIMEOUT = _int_env("NCBI_TIMEOUT", 20)
+NCBI_MAX_RETRIES = _int_env("NCBI_MAX_RETRIES", 3)
+
+NCBI_CACHE_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "data",
+    "ncbi_cache",
+)
+
+NCBI_CACHE_TTL = _int_env("NCBI_CACHE_TTL", 30 * 24 * 60 * 60)

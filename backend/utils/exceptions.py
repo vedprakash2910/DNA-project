@@ -1,5 +1,4 @@
 
-
 class AppError(Exception):
     status_code = 400
     code = "bad_request"
@@ -144,6 +143,7 @@ class RecordNotFoundError(AppError):
     status_code = 404
     code = "record_not_found"
 
+
 # Saved-sequence errors
 class SequenceNotFoundError(AppError):
     status_code = 404
@@ -153,7 +153,7 @@ class SequenceNotFoundError(AppError):
 class DuplicateSequenceError(AppError):
     """The same user already saved this exact sequence in the same role."""
     status_code = 409
-    code = "duplicate_sequence"    
+    code = "duplicate_sequence"
 
 
 # Machine-learning errors
@@ -168,3 +168,26 @@ class MLNotAvailableError(DNAAppError):
     code = "ml_not_available"
     error_code = "ml_not_available"
 
+
+# --------------------------------------------------------------------------
+# NCBI-related errors
+# --------------------------------------------------------------------------
+
+class InvalidAccessionError(AppError):
+    status_code = 422
+    code = "invalid_accession"
+
+
+class AccessionNotFoundError(AppError):
+    status_code = 404
+    code = "accession_not_found"
+
+
+class NCBIUnavailableError(AppError):
+    status_code = 503
+    code = "ncbi_unavailable"
+
+
+class NCBIResponseError(AppError):
+    status_code = 502
+    code = "ncbi_response_error"
